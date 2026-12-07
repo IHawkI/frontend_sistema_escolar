@@ -5,7 +5,7 @@ import { MatDatepickerInputEvent } from '@angular/material/datepicker';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { AlumnosService } from '../../services/alumnos-service';
 import { NotificationService } from '../../services/tools/notification-service';
-import { DatosAlumno, ErroresFormulario, RegistroAlumno } from '../../interfaces/usuarios.interfaces';
+import { ErroresFormulario, RegistroAlumno } from '../../interfaces/usuarios.interfaces';
 import { mensajeError } from '../../shared/mensaje-error';
 import { AdaptadorFechaEs, FORMATOS_FECHA_ES } from '../../shared/adaptador-fecha-es';
 
@@ -22,8 +22,7 @@ import { AdaptadorFechaEs, FORMATOS_FECHA_ES } from '../../shared/adaptador-fech
 })
 export class RegistroAlumnos implements OnInit {
   @Input() rol: string = '';
-  @Input() datos_user: DatosAlumno = {} as DatosAlumno;
-  // Modo edición: lo indica la pantalla de registro junto con el ID del alumno
+  // Modo edición: el formulario se llena con los datos del alumno con id "idUser"
   @Input() editar: boolean = false;
   @Input() idUser: number = 0;
 
@@ -33,7 +32,9 @@ export class RegistroAlumnos implements OnInit {
 
   public alumno: RegistroAlumno = this.alumnosService.esquemaAlumno();
   public errors: ErroresFormulario = {};
+  // Evita envíos duplicados y deshabilita el formulario mientras se cargan los datos
   public enviando: boolean = false;
+  public cargando: boolean = false;
 
   // Variables para el campo de contraseña
   public hide_1: boolean = false;
@@ -46,24 +47,40 @@ export class RegistroAlumnos implements OnInit {
 
   ngOnInit(): void {
     this.alumno.rol = this.rol || 'alumno';
-    // En modo edición se precargan los datos recibidos; las contraseñas no se editan aquí
+
     if (this.editar) {
-      const fecha = this.parsearFecha(this.datos_user.fecha_nacimiento);
-      this.alumno = {
-        ...this.alumno,
-        matricula: String(this.datos_user.matricula ?? ''),
-        first_name: this.datos_user.first_name ?? '',
-        last_name: this.datos_user.last_name ?? '',
-        email: this.datos_user.email ?? '',
-        fecha_nacimiento: fecha,
-        curp: this.datos_user.curp ?? '',
-        rfc: this.datos_user.rfc ?? '',
-        edad: this.datos_user.edad ?? null,
-        telefono: this.datos_user.telefono ?? '',
-        ocupacion: this.datos_user.ocupacion ?? '',
-      };
-      this.fechaVisual = fecha;
+      this.cargarAlumno();
     }
+  }
+
+  // Obtiene los datos del alumno por su id y los muestra en el formulario
+  private cargarAlumno(): void {
+    this.cargando = true;
+    this.alumnosService.obtenerAlumnoPorID(this.idUser).subscribe({
+      next: (response) => {
+        const fecha = this.parsearFecha(response.fecha_nacimiento);
+        this.alumno = {
+          ...this.alumno,
+          matricula: String(response.matricula ?? ''),
+          first_name: response.user?.first_name ?? '',
+          last_name: response.user?.last_name ?? '',
+          email: response.user?.email ?? '',
+          fecha_nacimiento: fecha,
+          curp: response.curp ?? '',
+          rfc: response.rfc ?? '',
+          edad: response.edad ?? null,
+          telefono: response.telefono ?? '',
+          ocupacion: response.ocupacion ?? '',
+        };
+        this.fechaVisual = fecha;
+        this.cargando = false;
+      },
+      error: (error) => {
+        this.cargando = false;
+        this.notificationService.error(mensajeError(error, 'No se pudieron obtener los datos del alumno'));
+        this.regresar();
+      }
+    });
   }
 
   public regresar(): void {
