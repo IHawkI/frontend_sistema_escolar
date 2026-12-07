@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { ErrorsService } from './tools/errors-service';
 import { ValidatorService } from './tools/validator-service';
-import { AdministradorApi, DatosAdministrador, ErroresFormulario } from '../interfaces/usuarios.interfaces';
+import { AdministradorApi, DatosAdministrador, ErroresFormulario, ParamsListado } from '../interfaces/usuarios.interfaces';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
@@ -104,9 +104,23 @@ export class AdministradoresService {
   }
 
   // Método para obtener la lista de administradores desde la base de datos
-  public obtenerListaAdmins(): Observable<AdministradorApi[]> {
-    // Llamada al endpoint de la API directamente en el return para obtener la lista de administradores
-    return this.http.get<AdministradorApi[]>(`${environment.url_api}/lista-admins/`);
+  public obtenerListaAdmins(params: ParamsListado = {}): Observable<AdministradorApi[]> {
+    // params agrega ?search=, ?ordering=, filtros, etc. Los vacíos no se envían
+    return this.http.get<AdministradorApi[]>(`${environment.url_api}/lista-admins/`, { params });
   }
 
+  // Obtiene un administrador por su ID (el del registro de administrador, no el de la cuenta)
+  public obtenerAdminPorID(id: number): Observable<AdministradorApi> {
+    return this.http.get<AdministradorApi>(`${environment.url_api}/admin/`, { params: { id } });
+  }
+
+  // Actualiza los datos de un administrador; el ID va en el cuerpo
+  public actualizarAdmin(id: number, data: DatosAdministrador): Observable<unknown> {
+    return this.http.put<unknown>(`${environment.url_api}/admin/`, { ...data, id });
+  }
+
+  // "Eliminar" un administrador: el backend desactiva su cuenta en lugar de borrarla
+  public eliminarAdmin(id: number): Observable<unknown> {
+    return this.http.delete<unknown>(`${environment.url_api}/admin/`, { params: { id } });
+  }
 }

@@ -1,0 +1,26 @@
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 1rem;
+}
+
+.campo {
+  flex: 1 1 180px;
+  min-width: 150px;
+}
+
+.campo-busqueda {
+  flex: 2 1 260px;
+}
+
+.campo-edad {
+  flex: 0 1 120px;
+  min-width: 100px;
+}
+
+.btn-limpiar {
+  height: 56px;
+  white-space: nowrap;
+}

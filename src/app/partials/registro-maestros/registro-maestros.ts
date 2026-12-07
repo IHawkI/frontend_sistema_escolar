@@ -17,6 +17,9 @@ import { DatosMaestro, ErroresFormulario, RegistroMaestro } from '../../interfac
 export class RegistroMaestros implements OnInit {
   @Input() rol: string = '';
   @Input() datos_user: DatosMaestro = {} as DatosMaestro;
+  // Modo edición: lo indica la pantalla de registro junto con el ID del maestro
+  @Input() editar: boolean = false;
+  @Input() idUser: number = 0;
 
   private location = inject(Location);
   private maestrosService = inject(MaestrosService);
@@ -24,7 +27,6 @@ export class RegistroMaestros implements OnInit {
 
   public maestro: RegistroMaestro = this.maestrosService.esquemaMaestro();
   public errors: ErroresFormulario = {};
-  public editar: boolean = false;
 
   // Variables para el campo de contraseña
   public hide_1: boolean = false;
@@ -58,6 +60,23 @@ export class RegistroMaestros implements OnInit {
 
   ngOnInit(): void {
     this.maestro.rol = this.rol || 'maestro';
+    // En modo edición se precargan los datos recibidos; las contraseñas no se editan aquí
+    if (this.editar) {
+      this.maestro = {
+        ...this.maestro,
+        id_trabajador: String(this.datos_user.id_trabajador ?? ''),
+        first_name: this.datos_user.first_name ?? '',
+        last_name: this.datos_user.last_name ?? '',
+        email: this.datos_user.email ?? '',
+        fecha_nacimiento: this.parsearFecha(this.datos_user.fecha_nacimiento),
+        telefono: this.datos_user.telefono ?? '',
+        rfc: this.datos_user.rfc ?? '',
+        cubiculo: this.datos_user.cubiculo ?? '',
+        area_investigacion: this.datos_user.area_investigacion ?? '',
+        // Copia para no modificar el arreglo original al marcar/desmarcar materias
+        materias_array: [...(this.datos_user.materias_array ?? [])],
+      };
+    }
   }
 
   public regresar(): void {
@@ -99,7 +118,29 @@ export class RegistroMaestros implements OnInit {
     });
   }
 
-  public actualizar(): void {}
+  public actualizar(): void {
+    this.errors = this.maestrosService.validarMaestro(this.maestro, this.editar);
+    if (Object.keys(this.errors).length > 0) {
+      return;
+    }
+
+    const data = {
+      ...this.maestro,
+      password: '',
+      confirmar_password: '',
+      fecha_nacimiento: this.formatearFecha(this.maestro.fecha_nacimiento as Date),
+    };
+
+    this.maestrosService.actualizarMaestro(this.idUser, data).subscribe({
+      next: () => {
+        this.notificationService.success('Maestro actualizado correctamente');
+        this.regresar();
+      },
+      error: (error) => {
+        this.notificationService.error(mensajeError(error, 'Error al actualizar el maestro'));
+      }
+    });
+  }
 
   // Agrega o quita una materia de la lista seleccionada
   public checkboxChange(event: { checked: boolean }, materia: string): void {
@@ -124,6 +165,15 @@ export class RegistroMaestros implements OnInit {
     ) {
       event.preventDefault();
     }
+  }
+
+  // Convierte "YYYY-MM-DD..." del backend a una fecha local (evita el desfase de un día por zona horaria)
+  private parsearFecha(valor: string | null | undefined): Date | null {
+    if (!valor) {
+      return null;
+    }
+    const [anio, mes, dia] = valor.substring(0, 10).split('-').map(Number);
+    return new Date(anio, mes - 1, dia);
   }
 
   private formatearFecha(fecha: Date): string {

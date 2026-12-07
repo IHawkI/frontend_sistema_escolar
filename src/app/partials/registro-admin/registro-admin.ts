@@ -18,6 +18,9 @@ import { NotificationService } from '../../services/tools/notification-service';
 export class RegistroAdmin implements OnInit {
   @Input() rol: string = '';
   @Input() datos_user: DatosAdministrador = {} as DatosAdministrador;
+  // Modo edición: lo indica la pantalla de registro junto con el ID del administrador
+  @Input() editar: boolean = false;
+  @Input() idUser: number = 0;
 
   //Inyectar el servicio Location para poder regresar a la página anterior
   private location = inject(Location);
@@ -30,8 +33,6 @@ export class RegistroAdmin implements OnInit {
   //Declarar las variables para el formulario de registro
   public admin: DatosAdministrador = this.administradoresService.esquemaAdmin();
   public errors: ErroresFormulario = {};
-  public editar: boolean = false;
-  public idUser: number = 0;
 
   //Variables para el campo de contraseña
   public hide_1: boolean = false;
@@ -44,7 +45,20 @@ export class RegistroAdmin implements OnInit {
   ngOnInit(): void {
     //Si el rol es administrador, se inicializa el objeto admin con los datos del usuario
     this.admin.rol = this.rol || 'administrador';
-    console.log('Datos del administrador:', this.admin);
+    // En modo edición se precargan los datos recibidos; las contraseñas no se editan aquí
+    if (this.editar) {
+      this.admin = {
+        ...this.admin,
+        clave_admin: this.datos_user.clave_admin ?? '',
+        first_name: this.datos_user.first_name ?? '',
+        last_name: this.datos_user.last_name ?? '',
+        email: this.datos_user.email ?? '',
+        telefono: this.datos_user.telefono ?? '',
+        rfc: this.datos_user.rfc ?? '',
+        edad: this.datos_user.edad,
+        ocupacion: this.datos_user.ocupacion ?? '',
+      };
+    }
   }
 
   public regresar(): void {
@@ -109,8 +123,24 @@ export class RegistroAdmin implements OnInit {
     )
   }
 
-  public actualizar(){
+  public actualizar(): void {
+    this.errors = this.administradoresService.validarAdmin(this.admin, this.editar);
+    if (Object.keys(this.errors).length > 0) {
+      return;
+    }
 
+    // Las contraseñas no se modifican desde la edición
+    const data = { ...this.admin, password: '', confirmar_password: '' };
+
+    this.administradoresService.actualizarAdmin(this.idUser, data).subscribe({
+      next: () => {
+        this.notificationService.success('Administrador actualizado correctamente');
+        this.regresar();
+      },
+      error: (error) => {
+        this.notificationService.error(mensajeError(error, 'Error al actualizar el administrador'));
+      }
+    });
   }
 
   public soloLetras(event: KeyboardEvent): void {

@@ -42,7 +42,14 @@ export const routes: Routes = [
         data: { expectedRoles: ['administrador', 'maestro'] },
         loadComponent: () => import('./screens/registro-usuarios-screen/registro-usuarios-screen').then(m => m.RegistroUsuariosScreen),
       },
-      // La ruta de edición (registro-usuarios/:rol/:id) se habilitará cuando se implemente la actualización
+      // Edición de un usuario existente. El backend valida que el usuario tenga permiso
+      // (el administrador edita a cualquiera; maestro y alumno solo a sí mismos)
+      {
+        path: 'registro-usuarios/:rol/:id',
+        canActivate: [authGuard],
+        data: { expectedRoles: ['administrador', 'maestro', 'alumno'] },
+        loadComponent: () => import('./screens/registro-usuarios-screen/registro-usuarios-screen').then(m => m.RegistroUsuariosScreen),
+      },
       // expectedRoles coincide con los elementos que el sidebar muestra a cada rol
       {
         path: 'administrador',
