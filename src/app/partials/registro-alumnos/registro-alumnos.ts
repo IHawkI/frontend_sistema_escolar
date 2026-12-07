@@ -23,6 +23,9 @@ import { AdaptadorFechaEs, FORMATOS_FECHA_ES } from '../../shared/adaptador-fech
 export class RegistroAlumnos implements OnInit {
   @Input() rol: string = '';
   @Input() datos_user: DatosAlumno = {} as DatosAlumno;
+  // Modo edición: lo indica la pantalla de registro junto con el ID del alumno
+  @Input() editar: boolean = false;
+  @Input() idUser: number = 0;
 
   private location = inject(Location);
   private alumnosService = inject(AlumnosService);
@@ -30,7 +33,6 @@ export class RegistroAlumnos implements OnInit {
 
   public alumno: RegistroAlumno = this.alumnosService.esquemaAlumno();
   public errors: ErroresFormulario = {};
-  public editar: boolean = false;
   public enviando: boolean = false;
 
   // Variables para el campo de contraseña
@@ -44,6 +46,24 @@ export class RegistroAlumnos implements OnInit {
 
   ngOnInit(): void {
     this.alumno.rol = this.rol || 'alumno';
+    // En modo edición se precargan los datos recibidos; las contraseñas no se editan aquí
+    if (this.editar) {
+      const fecha = this.parsearFecha(this.datos_user.fecha_nacimiento);
+      this.alumno = {
+        ...this.alumno,
+        matricula: String(this.datos_user.matricula ?? ''),
+        first_name: this.datos_user.first_name ?? '',
+        last_name: this.datos_user.last_name ?? '',
+        email: this.datos_user.email ?? '',
+        fecha_nacimiento: fecha,
+        curp: this.datos_user.curp ?? '',
+        rfc: this.datos_user.rfc ?? '',
+        edad: this.datos_user.edad ?? null,
+        telefono: this.datos_user.telefono ?? '',
+        ocupacion: this.datos_user.ocupacion ?? '',
+      };
+      this.fechaVisual = fecha;
+    }
   }
 
   public regresar(): void {
@@ -88,7 +108,32 @@ export class RegistroAlumnos implements OnInit {
     });
   }
 
-  public actualizar(): void {}
+  public actualizar(): void {
+    this.errors = this.alumnosService.validarAlumno(this.alumno, this.editar);
+    if (Object.keys(this.errors).length > 0) {
+      return;
+    }
+
+    const data = {
+      ...this.alumno,
+      password: '',
+      confirmar_password: '',
+      fecha_nacimiento: this.formatearFecha(this.alumno.fecha_nacimiento as Date),
+    };
+
+    this.enviando = true;
+    this.alumnosService.actualizarAlumno(this.idUser, data).subscribe({
+      next: () => {
+        this.enviando = false;
+        this.notificationService.success('Alumno actualizado correctamente');
+        this.regresar();
+      },
+      error: (error) => {
+        this.enviando = false;
+        this.notificationService.error(mensajeError(error, 'Error al actualizar el alumno'));
+      }
+    });
+  }
 
   // Se ejecuta al elegir una fecha en el calendario o al escribirla en el campo
   public changeFecha(event: MatDatepickerInputEvent<Date>): void {
@@ -100,6 +145,15 @@ export class RegistroAlumnos implements OnInit {
     if (!/^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ ]$/.test(event.key)) {
       event.preventDefault();
     }
+  }
+
+  // Convierte "YYYY-MM-DD..." del backend a una fecha local (evita el desfase de un día por zona horaria)
+  private parsearFecha(valor: string | null | undefined): Date | null {
+    if (!valor) {
+      return null;
+    }
+    const [anio, mes, dia] = valor.substring(0, 10).split('-').map(Number);
+    return new Date(anio, mes - 1, dia);
   }
 
   private formatearFecha(fecha: Date): string {

@@ -136,6 +136,7 @@ export interface DatosMaestro {
   rfc: string;
   cubiculo: string;
   area_investigacion: string;
+  materias_array?: string[];
 }
 
 // Interfaz datos de usuario de alumno
@@ -153,6 +154,8 @@ export interface DatosAlumno {
   ocupacion: string;
 }
 
+// Parámetros opcionales que aceptan los endpoints de listado (?search=, ?ordering=, ?edad_min=, etc.)
+export type ParamsListado = Record<string, string | number>;
 
 
 // Elemento de una gráfica: etiqueta (eje X o sector) y su total

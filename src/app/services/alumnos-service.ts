@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { ValidatorService } from './tools/validator-service';
 import { ErrorsService } from './tools/errors-service';
-import { AlumnoApi, ErroresFormulario, RegistroAlumno } from '../interfaces/usuarios.interfaces';
+import { AlumnoApi, ErroresFormulario, ParamsListado, RegistroAlumno } from '../interfaces/usuarios.interfaces';
 
 @Injectable({
   providedIn: 'root',
@@ -113,7 +113,23 @@ export class AlumnosService {
   }
 
   // Método para obtener la lista de alumnos desde la base de datos
-  public obtenerListaAlumnos(): Observable<AlumnoApi[]> {
-    return this.http.get<AlumnoApi[]>(`${environment.url_api}/lista-alumnos/`);
+  public obtenerListaAlumnos(params: ParamsListado = {}): Observable<AlumnoApi[]> {
+    // params agrega ?search=, ?ordering=, filtros, etc. Los vacíos no se envían
+    return this.http.get<AlumnoApi[]>(`${environment.url_api}/lista-alumnos/`, { params });
+  }
+
+  // Obtiene un alumno por su ID (el del registro de alumno, no el de la cuenta)
+  public obtenerAlumnoPorID(id: number): Observable<AlumnoApi> {
+    return this.http.get<AlumnoApi>(`${environment.url_api}/alumnos/`, { params: { id } });
+  }
+
+  // Actualiza los datos de un alumno; el ID va en el cuerpo
+  public actualizarAlumno(id: number, data: Omit<RegistroAlumno, 'fecha_nacimiento'> & { fecha_nacimiento: string }): Observable<unknown> {
+    return this.http.put<unknown>(`${environment.url_api}/alumnos/`, { ...data, id });
+  }
+
+  // Elimina definitivamente al alumno (petición DELETE)
+  public eliminarAlumno(id: number): Observable<unknown> {
+    return this.http.delete<unknown>(`${environment.url_api}/alumnos/`, { params: { id } });
   }
 }

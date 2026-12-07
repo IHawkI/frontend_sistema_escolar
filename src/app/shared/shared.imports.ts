@@ -23,6 +23,8 @@ import {MatCardModule} from '@angular/material/card';
 //Modulos importantes para las tablas
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule } from '@angular/material/paginator';
+// Ordenamiento por columna (encabezados clicables)
+import { MatSortModule } from '@angular/material/sort';
 
 //Se agrego estas dos modulos para el picker
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -71,6 +73,7 @@ export const SHARED_IMPORTS = [
   MatNativeDateModule,
   MatTableModule,
   MatPaginatorModule,
+  MatSortModule,
 
 
   /* Third-party */

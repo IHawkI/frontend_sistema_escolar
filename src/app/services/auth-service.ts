@@ -100,8 +100,10 @@ export class AuthService {
   // Se verifica si la respuesta del servidor es plana o anidada en 'user' y se establecen las opciones de seguridad según el protocolo (HTTP o HTTPS).
   public saveUserData(user_data: RespuestaLogin) {
     const secure = environment.url_api.indexOf("https") !== -1;
-    // Soporta respuesta plana o anidada en 'user'
-    const id = String(user_data.id ?? user_data.user?.id ?? '');
+    // Soporta respuesta plana o anidada en 'user'.
+    // Para maestro/alumno el "id" de primer nivel es el del perfil, no el de la cuenta,
+    // por eso se prefiere user.id cuando viene anidado
+    const id = String(user_data.user?.id ?? user_data.id ?? '');
     const email = user_data.email || user_data.user?.email || '';
     const first_name = user_data.first_name || user_data.user?.first_name || '';
     const last_name = user_data.last_name || user_data.user?.last_name || '';
