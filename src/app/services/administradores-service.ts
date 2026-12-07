@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { ErrorsService } from './tools/errors-service';
 import { ValidatorService } from './tools/validator-service';
-import { AdministradorApi, DatosAdministrador, ErroresFormulario } from '../interfaces/usuarios.interfaces';
+import { AdministradorApi, DatosAdministrador, ErroresFormulario, ParamsListado } from '../interfaces/usuarios.interfaces';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
@@ -106,9 +106,9 @@ export class AdministradoresService {
   }
 
   // Método para obtener la lista de administradores desde la base de datos
-  public obtenerListaAdmins(): Observable<AdministradorApi[]> {
-    // Llamada al endpoint de la API directamente en el return para obtener la lista de administradores
-    return this.http.get<AdministradorApi[]>(`${environment.url_api}/lista-admins/`);
+  public obtenerListaAdmins(params: ParamsListado = {}): Observable<AdministradorApi[]> {
+    // params agrega ?search=, ?ordering=, filtros, etc. Los vacíos no se envían
+    return this.http.get<AdministradorApi[]>(`${environment.url_api}/lista-admins/`, { params });
   }
 
   // Obtiene un administrador por el id de su registro (GET /admin/?id=)

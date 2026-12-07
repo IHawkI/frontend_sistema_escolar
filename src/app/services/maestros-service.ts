@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { ValidatorService } from './tools/validator-service';
 import { ErrorsService } from './tools/errors-service';
-import { DatosEnvioMaestro, ErroresFormulario, MaestroApi, RegistroMaestro } from '../interfaces/usuarios.interfaces';
+import { DatosEnvioMaestro, ErroresFormulario, MaestroApi, ParamsListado, RegistroMaestro } from '../interfaces/usuarios.interfaces';
 import { parsearFecha } from '../shared/utils-formulario';
 import { environment } from '../../environments/environment';
 import { Observable } from 'rxjs';
@@ -108,9 +108,9 @@ export class MaestrosService {
   }
 
   // Método para obtener la lista de maestros desde la base de datos
-  public obtenerListaMaestros(): Observable<MaestroApi[]> {
-    // Llamada al endpoint de la API directamente en el return para obtener la lista de maestros
-    return this.http.get<MaestroApi[]>(`${environment.url_api}/lista-maestros/`);
+  public obtenerListaMaestros(params: ParamsListado = {}): Observable<MaestroApi[]> {
+    // params agrega ?search=, ?ordering=, filtros, etc. Los vacíos no se envían
+    return this.http.get<MaestroApi[]>(`${environment.url_api}/lista-maestros/`, { params });
   }
 
   // Obtiene un maestro por el id de su registro (GET /maestros/?id=)
